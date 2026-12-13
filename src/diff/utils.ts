@@ -32,7 +32,8 @@ export function renderMergeButton(
  * Create a merge extension with the given options
  *
  * @param originalSource The original source to compare against
- * @param options Additional options for the merge view
+ * @param options Options: `allowInlineDiffs`, `mergeControls` (false hides
+ * the buttons) and `collapseUnchanged` (true folds the unchanged lines)
  */
 export function createMergeExtension(
   originalSource: string,
@@ -41,12 +42,13 @@ export function createMergeExtension(
   return unifiedMergeView({
     original: originalSource,
     allowInlineDiffs: options?.allowInlineDiffs ?? false,
-    mergeControls: (
-      type: 'accept' | 'reject',
-      action: (e: MouseEvent) => void
-    ) => {
-      return renderMergeButton(type, action);
-    }
+    collapseUnchanged: options?.collapseUnchanged ? {} : undefined,
+    mergeControls:
+      options?.mergeControls === false
+        ? false
+        : (type: 'accept' | 'reject', action: (e: MouseEvent) => void) => {
+            return renderMergeButton(type, action);
+          }
   });
 }
 

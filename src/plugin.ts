@@ -19,7 +19,18 @@ import {
   createUnifiedFileDiff,
   UnifiedFileDiffManager
 } from './diff/unified-file';
-import { CodeMirrorEditor } from '@jupyterlab/codemirror';
+import {
+  CodeMirrorEditor,
+  IEditorExtensionRegistry,
+  IEditorLanguageRegistry
+} from '@jupyterlab/codemirror';
+import { MainAreaWidget } from '@jupyterlab/apputils';
+import { PathExt } from '@jupyterlab/coreutils';
+import { IEditorServices } from '@jupyterlab/codeeditor';
+import {
+  IRenderMimeRegistry,
+  RenderMimeRegistry
+} from '@jupyterlab/rendermime';
 
 /**
  * The translation namespace for the plugin.
@@ -528,7 +539,205 @@ const unifiedFileDiffPlugin: JupyterFrontEndPlugin<void> = {
   }
 };
 
+/**
+ * Notebook and file diff plugin
+ */
+const notebookDiffPlugin: JupyterFrontEndPlugin<void> = {
+  id: 'jupyterlab-diff:notebook-diff-plugin',
+  description: 'Show notebook and file diffs in read-only views',
+  requires: [
+    IRenderMimeRegistry,
+    IEditorServices,
+    IEditorExtensionRegistry,
+    IEditorLanguageRegistry
+  ],
+  optional: [ITranslator],
+  autoStart: true,
+  activate: (
+    app: JupyterFrontEnd,
+    rendermime: IRenderMimeRegistry,
+    editorServices: IEditorServices,
+    editorExtensions: IEditorExtensionRegistry,
+    languages: IEditorLanguageRegistry,
+    translator: ITranslator | null
+  ) => {
+    const { commands, serviceManager, shell } = app;
+    const trans = (translator ?? nullTranslator).load(TRANSLATION_NAMESPACE);
+    const diffLayoutArg = {
+      type: 'string',
+      enum: ['split', 'unified'],
+      description: trans.__(
+        "The layout of the diff: 'split' or 'unified'. Defaults to 'split'."
+      )
+    };
+    commands.addCommand('jupyterlab-diff:notebook-diff', {
+      label: trans.__('Show Notebook Diff'),
+      describedBy: {
+        args: {
+          type: 'object',
+          properties: {
+            originalPath: {
+              type: 'string',
+              description: trans.__('Path to the original notebook')
+            },
+            newPath: {
+              type: 'string',
+              description: trans.__('Path to the new notebook')
+            },
+            originalNotebook: {
+              type: 'object',
+              description: trans.__(
+                'Content of the original notebook. Takes precedence over originalPath.'
+              )
+            },
+            newNotebook: {
+              type: 'object',
+              description: trans.__(
+                'Content of the new notebook. Takes precedence over newPath.'
+              )
+            },
+            hideUnchanged: {
+              type: 'boolean',
+              description: trans.__(
+                'Whether to hide the unchanged cells and lines. Defaults to false.'
+              )
+            },
+            allowInlineDiffs: {
+              type: 'boolean',
+              description: trans.__(
+                'Enable inline diffs (true) or disable (false)'
+              )
+            },
+            diffLayout: diffLayoutArg
+          }
+        }
+      },
+      execute: async (args: any = {}) => {
+        const load = async (path?: string) =>
+          path
+            ? (await serviceManager.contents.get(path, { content: true }))
+                .content
+            : null;
+
+        const path = args.newPath ?? args.originalPath;
+        const { NotebookDiffWidget, addDiffToolbarItems } = await import(
+          './notebook'
+        );
+        const content = new NotebookDiffWidget({
+          originalNotebook:
+            args.originalNotebook ?? (await load(args.originalPath)),
+          newNotebook: args.newNotebook ?? (await load(args.newPath)),
+          // The relative links and images are relative to the notebook.
+          rendermime: path
+            ? rendermime.clone({
+                resolver: new RenderMimeRegistry.UrlResolver({
+                  path,
+                  contents: serviceManager.contents
+                })
+              })
+            : rendermime,
+          editorServices,
+          editorExtensions,
+          languages,
+          diffLayout: args.diffLayout ?? 'split',
+          hideUnchanged: args.hideUnchanged ?? false,
+          allowInlineDiffs: args.allowInlineDiffs ?? false,
+          translator: translator ?? undefined
+        });
+        const widget = new MainAreaWidget({ content });
+        addDiffToolbarItems(widget.toolbar, content, {
+          unit: 'cells',
+          translator: translator ?? undefined
+        });
+        widget.title.label = path
+          ? trans.__('Diff: %1', PathExt.basename(path))
+          : trans.__('Notebook Diff');
+        widget.title.caption = path ?? '';
+        shell.add(widget, 'main');
+        return widget;
+      }
+    });
+
+    commands.addCommand('jupyterlab-diff:file-diff', {
+      label: trans.__('Show File Diff'),
+      describedBy: {
+        args: {
+          type: 'object',
+          properties: {
+            originalPath: {
+              type: 'string',
+              description: trans.__('Path to the original file')
+            },
+            newPath: {
+              type: 'string',
+              description: trans.__('Path to the new file')
+            },
+            originalSource: {
+              type: 'string',
+              description: trans.__(
+                'Content of the original file. Takes precedence over originalPath.'
+              )
+            },
+            newSource: {
+              type: 'string',
+              description: trans.__(
+                'Content of the new file. Takes precedence over newPath.'
+              )
+            },
+            diffLayout: diffLayoutArg,
+            hideUnchanged: {
+              type: 'boolean',
+              description: trans.__(
+                'Whether to hide the unchanged lines. Defaults to false.'
+              )
+            }
+          }
+        }
+      },
+      execute: async (args: any = {}) => {
+        const load = async (path?: string): Promise<string> =>
+          path
+            ? (
+                await serviceManager.contents.get(path, {
+                  content: true,
+                  format: 'text'
+                })
+              ).content
+            : '';
+
+        const path = args.newPath ?? args.originalPath;
+        const { FileDiffWidget, addDiffToolbarItems } = await import('./file');
+        const content = new FileDiffWidget({
+          originalSource:
+            args.originalSource ?? (await load(args.originalPath)),
+          newSource: args.newSource ?? (await load(args.newPath)),
+          mimeType: editorServices.mimeTypeService.getMimeTypeByFilePath(
+            path ?? ''
+          ),
+          editorExtensions,
+          languages,
+          diffLayout: args.diffLayout ?? 'split',
+          hideUnchanged: args.hideUnchanged ?? false,
+          translator: translator ?? undefined
+        });
+        const widget = new MainAreaWidget({ content });
+        addDiffToolbarItems(widget.toolbar, content, {
+          unit: 'lines',
+          translator: translator ?? undefined
+        });
+        widget.title.label = path
+          ? trans.__('Diff: %1', PathExt.basename(path))
+          : trans.__('File Diff');
+        widget.title.caption = path ?? '';
+        shell.add(widget, 'main');
+        return widget;
+      }
+    });
+  }
+};
+
 export default [
+  notebookDiffPlugin,
   splitCellDiffPlugin,
   unifiedCellDiffPlugin,
   unifiedFileDiffPlugin
