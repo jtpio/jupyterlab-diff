@@ -30,6 +30,9 @@ jobs:
           jlpm
           jlpm run lint:check
 
+      - name: Test the extension
+        run: jlpm test
+
       - name: Build the extension
         run: |
           set -eux
