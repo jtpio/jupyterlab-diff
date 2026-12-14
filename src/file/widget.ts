@@ -9,6 +9,7 @@ import {
   TranslationBundle
 } from '@jupyterlab/translation';
 import { Message } from '@lumino/messaging';
+import { ISignal, Signal } from '@lumino/signaling';
 import { PanelLayout, Widget } from '@lumino/widgets';
 import { DiffLayout, MAX_SOURCE_DIFF_LENGTH } from '../diff/config';
 import { SourceDiff } from '../diff/source';
@@ -41,6 +42,13 @@ export class FileDiffWidget extends Widget {
   }
 
   /**
+   * A signal emitted when `diffLayout` or `hideUnchanged` changes.
+   */
+  get stateChanged(): ISignal<this, void> {
+    return this._stateChanged;
+  }
+
+  /**
    * The layout of the diff.
    */
   get diffLayout(): DiffLayout {
@@ -52,6 +60,7 @@ export class FileDiffWidget extends Widget {
     }
     this._diffLayout = value;
     this._render();
+    this._stateChanged.emit();
   }
 
   /**
@@ -66,6 +75,7 @@ export class FileDiffWidget extends Widget {
     }
     this._hideUnchanged = value;
     this._render();
+    this._stateChanged.emit();
   }
 
   /**
@@ -167,6 +177,7 @@ export class FileDiffWidget extends Widget {
   private _newSource: string;
   private _originalSource: string;
   private _sourceDiff: SourceDiff | null = null;
+  private _stateChanged = new Signal<this, void>(this);
   private _trans: TranslationBundle;
   private _translator: ITranslator;
 }

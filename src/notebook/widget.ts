@@ -17,6 +17,7 @@ import {
 } from '@jupyterlab/translation';
 import { JSONExt, PartialJSONValue, UUID } from '@lumino/coreutils';
 import { Message } from '@lumino/messaging';
+import { ISignal, Signal } from '@lumino/signaling';
 import { Panel, PanelLayout, Widget } from '@lumino/widgets';
 import { DiffLayout, MAX_SOURCE_DIFF_LENGTH } from '../diff/config';
 import { SourceDiff } from '../diff/source';
@@ -109,6 +110,13 @@ export class NotebookDiffWidget extends Widget {
   }
 
   /**
+   * A signal emitted when `diffLayout` or `hideUnchanged` changes.
+   */
+  get stateChanged(): ISignal<this, void> {
+    return this._stateChanged;
+  }
+
+  /**
    * Whether the unchanged cells are hidden.
    */
   get hideUnchanged(): boolean {
@@ -131,6 +139,7 @@ export class NotebookDiffWidget extends Widget {
       // in place, but its top does not go below the top of the view.
       return Math.max(position, Math.min(0, end - rect.height));
     });
+    this._stateChanged.emit();
   }
 
   /**
@@ -155,6 +164,7 @@ export class NotebookDiffWidget extends Widget {
     this._keepAnchor(anchor, ({ position, bottom }, rect) =>
       Math.max(position, Math.min(0, bottom - rect.height))
     );
+    this._stateChanged.emit();
   }
 
   /**
@@ -690,6 +700,7 @@ export class NotebookDiffWidget extends Widget {
   private _rendermime: IRenderMimeRegistry;
   private _rows: Private.Row[] = [];
   private _sourceDiffs = new Set<SourceDiff>();
+  private _stateChanged = new Signal<this, void>(this);
   private _stopKeepPosition: (() => void) | null = null;
   private _anchor: Private.IAnchor | null = null;
   private _trans: TranslationBundle;

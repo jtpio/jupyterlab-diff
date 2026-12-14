@@ -417,6 +417,31 @@ test.describe('Notebook Diff Extension', () => {
     ).toHaveCount(1);
   });
 
+  test('should update the toolbar when the widget changes', async ({
+    page
+  }) => {
+    await openNotebookDiff(page);
+    const select = page.locator('.jp-DiffToolbar-layout select');
+    const checkbox = page.getByLabel('Hide unchanged cells');
+    await expect(select).toHaveValue('split');
+    await expect(checkbox).not.toBeChecked();
+
+    const changes = await page.evaluate(() => {
+      const widget = (window as any).notebookDiff;
+      let count = 0;
+      widget.stateChanged.connect(() => count++);
+      widget.diffLayout = 'unified';
+      widget.hideUnchanged = true;
+      // The same value is not a change.
+      widget.hideUnchanged = true;
+      return count;
+    });
+
+    expect(changes).toBe(2);
+    await expect(select).toHaveValue('unified');
+    await expect(checkbox).toBeChecked();
+  });
+
   test('should show other notebooks in the same widget', async ({ page }) => {
     await openNotebookDiff(page);
     await page.locator('.jp-NotebookDiff-cell.jp-mod-added').waitFor();

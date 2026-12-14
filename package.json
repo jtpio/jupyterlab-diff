@@ -78,6 +78,7 @@
         "@jupyterlab/ui-components": "^4.0.0",
         "@lumino/coreutils": "^2.0.0",
         "@lumino/messaging": "^2.0.0",
+        "@lumino/signaling": "^2.0.0",
         "@lumino/widgets": "^2.0.0",
         "codemirror": "^6.0.2",
         "jupyterlab-cell-input-footer": "^0.3.0",

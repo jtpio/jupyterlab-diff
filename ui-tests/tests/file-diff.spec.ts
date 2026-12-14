@@ -195,6 +195,29 @@ test.describe('File Diff', () => {
     );
   });
 
+  test('should update the toolbar when the widget changes', async ({
+    page
+  }) => {
+    await openFileDiff(page);
+    const select = page.locator('.jp-DiffToolbar-layout select');
+    const checkbox = page.getByLabel('Hide unchanged lines');
+    await expect(select).toHaveValue('split');
+    await expect(checkbox).not.toBeChecked();
+
+    const changes = await page.evaluate(() => {
+      const widget = (window as any).fileDiff;
+      let count = 0;
+      widget.stateChanged.connect(() => count++);
+      widget.diffLayout = 'unified';
+      widget.hideUnchanged = true;
+      return count;
+    });
+
+    expect(changes).toBe(2);
+    await expect(select).toHaveValue('unified');
+    await expect(checkbox).toBeChecked();
+  });
+
   test('should tell that the texts are the same', async ({ page }) => {
     await openFileDiff(page, { newSource: ORIGINAL });
 
