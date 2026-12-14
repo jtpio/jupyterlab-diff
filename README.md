@@ -6,7 +6,7 @@
 [![version on conda-forge](https://img.shields.io/conda/vn/conda-forge/jupyterlab-diff.svg)](https://anaconda.org/conda-forge/jupyterlab-diff)
 [![lite-badge](https://jupyterlite.rtfd.io/en/latest/_static/badge.svg)](https://jupyter-ai-contrib.github.io/jupyterlab-diff/lab/index.html?path=diff-demo.ipynb)
 
-A JupyterLab extension for showing cell diffs with multiple diffing strategies.
+A JupyterLab extension for showing cell, file and notebook diffs with multiple diffing strategies.
 
 ## Requirements
 
@@ -210,7 +210,8 @@ Limitations:
 
 - A moved cell shows as one removed cell and one added cell.
 - There is no diff inside an output, and only the names of the changed metadata keys show.
-- Sources with more than 500,000 characters show a "Source changed" badge instead of a line diff.
+- A cell whose two sources have more than 500,000 characters in total shows a "Source changed" badge instead of a line diff.
+- When the unchanged cells show, JupyterLab renders the cells of a large notebook progressively. Hide the unchanged cells to see all the changes immediately.
 - nbformat 3 notebooks are not supported.
 - There is no merge or conflict resolution.
 
@@ -242,9 +243,13 @@ addDiffToolbarItems(widget.toolbar, content, { unit: 'cells' });
 content.setNotebooks(originalNotebook, newNotebook, true);
 ```
 
+The toolbar items set `content.diffLayout` and `content.hideUnchanged`. The `content.stateChanged` signal is emitted when one of them changes, for example to save the choice of the user in a setting.
+
 To resolve the relative links and images of the notebook, pass a `rendermime` with a resolver for its path: `rendermime.clone({ resolver: new RenderMimeRegistry.UrlResolver({ path, contents }) })`.
 
-`FileDiffWidget` (with `jupyterlab-diff/style/file.css`) takes `originalSource`, `newSource` and `mimeType`, and `setSources()` updates it. `diffNotebooks()` returns the diff of two notebooks without a widget.
+`FileDiffWidget`, from `jupyterlab-diff/lib/file` with `jupyterlab-diff/style/file.css`, works the same way. It takes `originalSource`, `newSource`, `mimeType`, `editorExtensions` and `languages`, and `setSources()` updates it.
+
+`diffNotebooks()` returns the diff of two notebooks without a widget.
 
 ## Architecture
 
