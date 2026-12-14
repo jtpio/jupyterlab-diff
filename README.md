@@ -177,7 +177,7 @@ window.jupyterapp.commands.execute('jupyterlab-diff:split-cell-diff', {
 | `allowInlineDiffs` | `boolean` | No       | Whether to show inline diffs in the unified layout (default: `false`)  |
 | `diffLayout`       | `string`  | No       | `split` or `unified` (default: `split`)                                |
 
-If a side has no path and no content, the notebook does not exist on that side: all its cells show as added or removed.
+A side without a path or content is empty, for example for an added or a deleted notebook.
 
 #### `jupyterlab-diff:file-diff` (File Diff)
 
@@ -190,83 +190,61 @@ If a side has no path and no content, the notebook does not exist on that side: 
 | `diffLayout`     | `string`  | No       | `split` or `unified` (default: `split`)                            |
 | `hideUnchanged`  | `boolean` | No       | Whether to hide the unchanged lines (default: `false`)             |
 
-A side without a path and without content is empty, as for a new or a deleted file. The language of the editors comes from `newPath`, else from `originalPath`.
+A side without a path or content is empty. The syntax highlighting comes from `newPath`, or from `originalPath`.
 
-### Layouts
+### Notebook Diff
 
-The notebook diff and the file diff have two layouts. `split` shows the original version on the left and the new version on the right, with the lines aligned. `unified` shows the deleted lines above the added lines, in one column. The toolbar of a diff tab has a menu to change the layout and a checkbox to hide the unchanged lines or cells. The lines wrap in the split layout, because the two sides scroll horizontally on their own.
+The notebook diff opens in a new tab and shows the changes in one read-only notebook:
 
-### Notebook Diff View
+- Added cells are green and removed cells are red.
+- A changed source shows a line diff in place of the cell editor.
+- Changed outputs show the original outputs next to the new ones.
+- Badges above a cell list the other changes, such as the metadata, the attachments or the execution count.
+- A bar above the notebook lists the changed keys of the notebook metadata.
 
-The notebook diff shows one read-only notebook:
+The toolbar has a menu to switch between the `split` and `unified` layouts, and a checkbox to hide the unchanged cells and lines. The file diff has the same toolbar.
 
-- Removed cells are red and added cells are green. A changed source shows in a read-only view in place of the cell editor, in the layout of the diff. A change of the line ends only (CRLF to LF) is not a change.
-- When the outputs changed, the original outputs show above the new outputs, or on the left of the new outputs in the split layout. A bar on the left side marks each block, red for the old outputs and green for the new outputs, because a renderer such as stderr can have its own background. Each block scrolls when it is taller than 40em. When the outputs differ only in something that the page does not show (for example data that an untrusted output does not render, such as an SVG image, or a text that is split into two stream outputs), the two versions look the same: only the new outputs show, with the badge "Outputs changed (hidden data)".
-- Badges above a cell tell what else changed, for example "Outputs changed" or "Metadata changed: tags". The execution counts of the outputs are not compared: a cell that ran again with the same result shows "Execution count changed" only. A cell with a new type shows "Cell type changed", without "Outputs changed".
-- A bar above the notebook shows the changed keys of the notebook metadata, or tells that no cell changed.
-- Collapsed cells, collapsed outputs and collapsed Markdown headings show expanded, so that their changes are visible.
-- With `hideUnchanged`, one row such as "3 unchanged cells" replaces each group of unchanged cells. These cells are not rendered, so a large notebook with few changes opens fast. In a changed source, a row such as "17 unchanged lines" replaces each group of 4 or more unchanged lines, with 3 lines of context around each change. A click on the row shows the lines again. A change of the option builds the view again. While the notebook adds its cells, a changed cell in view stays at the same position until you scroll. If its top is above the view and its unchanged lines fold, its bottom stays in place, but its top does not go below the top of the view. When the unchanged cells get hidden and no changed cell is in view, the row of the hidden cells shows at the top of the view, and the view goes back if the cells show again without a scroll. A second change of the option during this correction keeps the same cell. The keyboard focus stays in the diff.
+Cells are matched by id, then by identical or similar source. The outputs are never trusted: HTML is sanitized and JavaScript does not run.
 
-Typing, Tab, paste, drag and a double click on a Markdown cell do nothing. The keyboard shortcuts and the cell context menu of a notebook do not apply. The arrow keys, Page Up and Page Down scroll the view, and the context menu of the browser is available, for example to copy. On JupyterLab 4.7 and later, the notebook uses the view-only mode of JupyterLab.
+Limitations:
 
-The outputs are never trusted, also when the notebook is trusted: HTML is sanitized and JavaScript does not run. For the two sides, the command resolves the relative links and images of Markdown cells and HTML outputs against `newPath`, or against `originalPath` if there is no `newPath`. When the command gets no path, they are not resolved. The code of the notebook diff loads the first time the command runs.
-
-Limits:
-
-- There is no text diff inside an output. A metadata change shows the names of the changed keys, not the values.
-- A moved cell shows as one removed cell and one added cell. The matching of similar cells without ids has a work limit, so a very large notebook with many changes can show changed cells as removed and added.
-- When the two sources of a cell have more than 500000 characters together, a "Source changed" badge replaces the line diff. The file diff shows a message for two files with more than 500000 characters together.
-- The unified layout shows only the line numbers of the new version. In the unified layout, the deleted lines of a cell with a new type have the highlight of the new language.
-- The split layout hides the output prompts of the changed outputs.
-- A changed attachment shows a badge and only the new image.
-- A mouse selection of deleted lines does not always work.
-- When all the cells show, a large notebook renders its cells in steps. The correction of a kept position completes only when the cells are rendered.
-- A notebook in nbformat 3 gives an error: the content must have a list of cells.
+- A moved cell shows as one removed cell and one added cell.
+- There is no diff inside an output, and only the names of the changed metadata keys show.
+- Sources with more than 500,000 characters show a "Source changed" badge instead of a line diff.
+- nbformat 3 notebooks are not supported.
 - There is no merge or conflict resolution.
 
-#### Reuse in Another Extension
+### Use in Another Extension
 
-Another extension can show the notebook diff in its own widget. Import it from `jupyterlab-diff/lib/notebook`, not from the package root, which also has the plugins of this extension. `jupyterlab-diff/lib/notebook`, `jupyterlab-diff/lib/file`, `jupyterlab-diff/style/notebook.css` and `jupyterlab-diff/style/file.css` are public entry points.
+The notebook and file diff widgets can be used by other extensions, for example to show a git diff. Import them from `jupyterlab-diff/lib/notebook` and `jupyterlab-diff/lib/file`, not from the package root, which registers the plugins of this extension:
 
 ```typescript
-import { NotebookDiffWidget } from 'jupyterlab-diff/lib/notebook';
+import { MainAreaWidget } from '@jupyterlab/apputils';
+import {
+  addDiffToolbarItems,
+  NotebookDiffWidget
+} from 'jupyterlab-diff/lib/notebook';
 import 'jupyterlab-diff/style/notebook.css';
 
-const widget = new NotebookDiffWidget({
-  originalNotebook, // nbformat.INotebookContent | null
-  newNotebook, // nbformat.INotebookContent | null
-  rendermime, // IRenderMimeRegistry
-  editorServices, // IEditorServices
-  editorExtensions, // IEditorExtensionRegistry
-  languages, // IEditorLanguageRegistry
+const content = new NotebookDiffWidget({
+  originalNotebook, // nbformat.INotebookContent, or null for an added notebook
+  newNotebook, // nbformat.INotebookContent, or null for a deleted notebook
+  rendermime,
+  editorServices,
+  editorExtensions,
+  languages,
   hideUnchanged: true
 });
+const widget = new MainAreaWidget({ content });
+addDiffToolbarItems(widget.toolbar, content, { unit: 'cells' });
+
+// Show a new version of the same notebooks, and keep the scroll position
+content.setNotebooks(originalNotebook, newNotebook, true);
 ```
 
-Use `null` for a notebook that does not exist on that side, for example a new or a deleted file. The other options are `diffLayout` (`split` or `unified`, default `split`), `editorConfig`, `allowInlineDiffs` and `translator`. To resolve the relative links and images, pass a registry with a resolver for the notebook path, for example `rendermime.clone({ resolver: new RenderMimeRegistry.UrlResolver({ path, contents }) })`.
+To resolve the relative links and images of the notebook, pass a `rendermime` with a resolver for its path: `rendermime.clone({ resolver: new RenderMimeRegistry.UrlResolver({ path, contents }) })`.
 
-`widget.setNotebooks(original, new)` shows another pair of notebooks. For a new version of the same notebooks, `widget.setNotebooks(original, new, true)` keeps the scroll position. `widget.hideUnchanged` hides or shows the unchanged cells and lines. `widget.diffLayout` changes the layout without a new notebook, and keeps a changed cell in place. `widget.notebook` is the notebook on display, and `widget.diff` is the diff on display.
-
-The module also exports `diffNotebooks(original, new)`, which returns the diff without a widget: `{ cells, changedMetadata }`. Each cell diff has a `status` (`added`, `removed`, `modified` or `unchanged`), the `originalCell` and the `newCell`, the changed parts in `changes` (`cellType`, `source`, `outputs`, `metadata`, `attachments` and `executionCount`) and the changed metadata keys in `changedMetadata`. The types `CellDiffStatus`, `ICellChanges`, `ICellDiff` and `INotebookDiff` are also exported.
-
-The file diff works the same way:
-
-```typescript
-import { addDiffToolbarItems, FileDiffWidget } from 'jupyterlab-diff/lib/file';
-import 'jupyterlab-diff/style/file.css';
-
-const widget = new FileDiffWidget({
-  originalSource, // string, empty for a new file
-  newSource, // string, empty for a deleted file
-  mimeType, // for example editorServices.mimeTypeService.getMimeTypeByFilePath(path)
-  editorExtensions, // IEditorExtensionRegistry
-  languages // IEditorLanguageRegistry
-});
-```
-
-`mimeType` defaults to `text/plain`. The other options are `diffLayout` (default `split`), `hideUnchanged` (default `false`) and `translator`. `widget.setSources(original, new)` shows other texts and keeps the line at the top of the view. `widget.diffLayout` and `widget.hideUnchanged` change the view.
-
-`addDiffToolbarItems(toolbar, widget, { unit, translator, onLayoutChange })` adds the layout menu (item `layout`) and the checkbox (item `hideUnchanged`) to a toolbar, for example the toolbar of a `MainAreaWidget`. `unit` is `cells` for a notebook diff and `lines` for a file diff. `onLayoutChange` gets the layout that the user selects, for example to save it in a setting. Both modules export this function and the type `DiffLayout`.
+`FileDiffWidget` (with `jupyterlab-diff/style/file.css`) takes `originalSource`, `newSource` and `mimeType`, and `setSources()` updates it. `diffNotebooks()` returns the diff of two notebooks without a widget.
 
 ## Architecture
 
@@ -278,9 +256,9 @@ The extension provides four diff viewing strategies:
 
 - **Unified diff** (`unified-cell-diff`/`unified-file-diff`): Uses CodeMirror's `unifiedMergeView`. Displays changes in a single unified view with added/removed lines clearly marked. Can be used for both cell diffs and regular file diffs.
 
-- **Notebook diff** (`notebook-diff`): Aligns the cells of two notebooks in the browser (`diffNotebooks`) and shows the result in one read-only notebook (`NotebookDiffWidget`). A changed source shows in read-only JupyterLab editors in place of the cell editor: CodeMirror's `MergeView` in the split layout and `unifiedMergeView` in the unified layout.
+- **Notebook diff** (`notebook-diff`): Matches the cells of two notebooks in the browser and shows the result in a read-only notebook. Changed sources use CodeMirror's `MergeView` (split) or `unifiedMergeView` (unified).
 
-- **File diff** (`file-diff`): Shows the diff of two texts in the same two layouts, in read-only JupyterLab editors (`FileDiffWidget`).
+- **File diff** (`file-diff`): Shows the diff of two texts in read-only editors, with the same two layouts.
 
 ## Contributing
 

@@ -63,7 +63,7 @@ export class NotebookDiffWidget extends Widget {
     const { factoryService, mimeTypeService } = options.editorServices;
     this._notebook = new Private.ReadOnlyNotebook({
       rendermime: options.rendermime,
-      // The factory of the application can come from another extension.
+      // The editor factory of the application, which an extension can replace.
       contentFactory: new Notebook.ContentFactory({
         editorFactory: factoryService.newInlineEditor
       }),
@@ -126,11 +126,11 @@ export class NotebookDiffWidget extends Widget {
     this._showDiff(this._diff, this._metadata, value);
 
     this._keepAnchor(anchor, ({ position, bottom }, rect) => {
-      // One row replaces the unchanged cells between a cell above the view
-      // and the view: this row then shows at the top of the view.
+      // When the cells hide, an anchor above the view gets its bottom at the
+      // top of the view: the row of the hidden cells below it then shows.
       const end = value ? Math.max(0, bottom) : bottom;
-      // A cell with its top above the view gets shorter when its lines fold:
-      // its bottom stays in place, but its top stays in view.
+      // A cell that starts above the view and gets shorter keeps its bottom
+      // in place, but its top does not go below the top of the view.
       return Math.max(position, Math.min(0, end - rect.height));
     });
   }

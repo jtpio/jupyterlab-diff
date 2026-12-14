@@ -435,10 +435,10 @@ function longestIncreasingSubsequence(values: number[]): number[] {
 }
 
 /**
- * Call a function for each range of cells between two matches.
+ * Call a function for each range of unmatched cells between two matches.
  *
- * The function gets the indices of the cells that can match a cell with
- * another id.
+ * The ranges leave out the cells whose id is also in the other notebook:
+ * these cells match only by id.
  */
 function forEachGap(
   a: ICellKey[],
@@ -468,7 +468,8 @@ function forEachGap(
  *
  * @param maxPairs The largest number of cell pairs to compare.
  * @param isSame Whether two cells at the ends of a range match without a score.
- * @param score The score of a pair, from 0 to 1, for the number of pairs.
+ * @param score The score of a pair, from 0 to 1. It also gets the number of
+ * pairs of the range, to skip the slow comparisons in a large range.
  */
 function alignGaps(
   a: ICellKey[],
@@ -510,7 +511,7 @@ function alignGaps(
 }
 
 /**
- * Get the indices of the cells that can match a cell with another id.
+ * Get the indices of the cells in a range that can match by source.
  */
 function freeCells(keys: ICellKey[], start: number, end: number): number[] {
   const indices: number[] = [];
