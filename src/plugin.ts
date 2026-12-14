@@ -695,15 +695,18 @@ const notebookDiffPlugin: JupyterFrontEndPlugin<void> = {
         }
       },
       execute: async (args: any = {}) => {
-        const load = async (path?: string): Promise<string> =>
-          path
-            ? (
-                await serviceManager.contents.get(path, {
-                  content: true,
-                  format: 'text'
-                })
-              ).content
-            : '';
+        const load = async (path?: string): Promise<string> => {
+          if (!path) {
+            return '';
+          }
+          // Without the `file` type, the content of a notebook is an object.
+          const { content } = await serviceManager.contents.get(path, {
+            content: true,
+            type: 'file',
+            format: 'text'
+          });
+          return content;
+        };
 
         const path = args.newPath ?? args.originalPath;
         const { FileDiffWidget, addDiffToolbarItems } = await import('./file');

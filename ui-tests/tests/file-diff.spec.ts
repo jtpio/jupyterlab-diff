@@ -158,6 +158,43 @@ test.describe('File Diff', () => {
     await expect.poll(topLine).toBe(top);
   });
 
+  test('should show the text of two notebook files', async ({
+    page,
+    tmpPath
+  }) => {
+    const paths = [`${tmpPath}/original.ipynb`, `${tmpPath}/new.ipynb`];
+    for (const [index, path] of paths.entries()) {
+      await page.contents.uploadContent(
+        JSON.stringify(
+          {
+            cells: [],
+            metadata: { version: index },
+            nbformat: 4,
+            nbformat_minor: 5
+          },
+          null,
+          1
+        ),
+        'text',
+        path
+      );
+    }
+    await openFileDiff(page, {
+      originalSource: undefined,
+      newSource: undefined,
+      originalPath: paths[0],
+      newPath: paths[1]
+    });
+
+    const diff = page.locator('.jp-FileDiff');
+    await expect(diff.locator('.cm-merge-a .cm-changedLine')).toHaveText(
+      '"version": 0'
+    );
+    await expect(diff.locator('.cm-merge-b .cm-changedLine')).toHaveText(
+      '"version": 1'
+    );
+  });
+
   test('should tell that the texts are the same', async ({ page }) => {
     await openFileDiff(page, { newSource: ORIGINAL });
 
