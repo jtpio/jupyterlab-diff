@@ -689,6 +689,7 @@ export class NotebookDiffWidget extends Widget {
   }
 
   private _allowInlineDiffs: boolean;
+  private _anchor: Private.IAnchor | null = null;
   private _diff: INotebookDiff = { cells: [], changedMetadata: [] };
   private _diffLayout: DiffLayout;
   private _editorExtensions: IEditorExtensionRegistry;
@@ -702,7 +703,6 @@ export class NotebookDiffWidget extends Widget {
   private _sourceDiffs = new Set<SourceDiff>();
   private _stateChanged = new Signal<this, void>(this);
   private _stopKeepPosition: (() => void) | null = null;
-  private _anchor: Private.IAnchor | null = null;
   private _trans: TranslationBundle;
   private _translator: ITranslator;
 }
@@ -772,7 +772,32 @@ export namespace NotebookDiffWidget {
   }
 }
 
+/**
+ * A namespace for private data.
+ */
 namespace Private {
+  /**
+   * The events that change a notebook. A mouse move starts the drag of a
+   * cell.
+   */
+  const IGNORED_EVENTS = [
+    'dblclick',
+    'mousemove',
+    'lm-dragenter',
+    'lm-dragleave',
+    'lm-dragover',
+    'lm-drop'
+  ];
+
+  /**
+   * The cell metadata keys that collapse a cell or a section.
+   */
+  const HIDDEN_KEYS = [
+    'collapsed',
+    'heading_collapsed',
+    'jp-MarkdownHeadingCollapsed'
+  ];
+
   /**
    * A notebook that ignores the events that change it.
    *
@@ -780,6 +805,9 @@ namespace Private {
    * does not exist before JupyterLab 4.7.
    */
   export class ReadOnlyNotebook extends Notebook {
+    /**
+     * Handle the DOM events for the widget.
+     */
     handleEvent(event: Event): void {
       if (!IGNORED_EVENTS.includes(event.type)) {
         super.handleEvent(event);
@@ -796,22 +824,6 @@ namespace Private {
       this.removeClass('jp-mod-editMode');
     }
   }
-
-  // A mouse move starts the drag of a cell.
-  const IGNORED_EVENTS = [
-    'dblclick',
-    'mousemove',
-    'lm-dragenter',
-    'lm-dragleave',
-    'lm-dragover',
-    'lm-drop'
-  ];
-
-  const HIDDEN_KEYS = [
-    'collapsed',
-    'heading_collapsed',
-    'jp-MarkdownHeadingCollapsed'
-  ];
 
   /**
    * A row of the notebook on display: a cell of the diff, or the number of

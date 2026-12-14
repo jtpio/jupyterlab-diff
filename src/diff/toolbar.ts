@@ -7,21 +7,49 @@ import * as React from 'react';
 import { DiffLayout } from './config';
 
 /**
+ * A diff view that the toolbar items control.
+ */
+export interface IDiffView extends Widget {
+  /**
+   * The layout of the diff.
+   */
+  diffLayout: DiffLayout;
+
+  /**
+   * Whether the unchanged lines or cells are hidden.
+   */
+  hideUnchanged: boolean;
+
+  /**
+   * A signal emitted when `diffLayout` or `hideUnchanged` changes.
+   */
+  readonly stateChanged: ISignal<Widget, void>;
+}
+
+/**
+ * The options to add the toolbar items of a diff.
+ */
+export interface IDiffToolbarOptions {
+  /**
+   * The unit in the label of the `hideUnchanged` checkbox.
+   */
+  unit: 'lines' | 'cells';
+
+  /**
+   * The application translator.
+   */
+  translator?: ITranslator;
+}
+
+/**
  * Add the layout menu ('layout') and the checkbox of the unchanged lines or
  * cells ('hideUnchanged') to the toolbar of a diff. The items follow the
  * state of the view.
  */
 export function addDiffToolbarItems(
   toolbar: Toolbar,
-  view: Widget & {
-    diffLayout: DiffLayout;
-    hideUnchanged: boolean;
-    stateChanged: ISignal<Widget, void>;
-  },
-  options: {
-    unit: 'lines' | 'cells';
-    translator?: ITranslator;
-  }
+  view: IDiffView,
+  options: IDiffToolbarOptions
 ): void {
   const trans = (options.translator ?? nullTranslator).load('jupyterlab-diff');
 
