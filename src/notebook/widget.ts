@@ -24,7 +24,6 @@ import { cellSource, diffNotebooks, ICellDiff, INotebookDiff } from './diff';
 import { copyJSON } from './json';
 
 const NOTEBOOK_DIFF_CLASS = 'jp-NotebookDiff';
-const HIDE_UNCHANGED_CLASS = 'jp-mod-hideUnchanged';
 const SPLIT_CLASS = 'jp-mod-split';
 const INFO_CLASS = 'jp-NotebookDiff-info';
 const CELL_CLASS = 'jp-NotebookDiff-cell';
@@ -54,7 +53,6 @@ export class NotebookDiffWidget extends Widget {
     this._allowInlineDiffs = options.allowInlineDiffs ?? false;
     this._hideUnchanged = options.hideUnchanged ?? false;
     this._diffLayout = options.diffLayout ?? 'split';
-    this.toggleClass(HIDE_UNCHANGED_CLASS, this._hideUnchanged);
     this.toggleClass(SPLIT_CLASS, this._diffLayout === 'split');
 
     this._info = new Widget();
@@ -274,7 +272,6 @@ export class NotebookDiffWidget extends Widget {
     this._metadata = metadata;
     this._rows = rows;
     this._hideUnchanged = hideUnchanged;
-    this.toggleClass(HIDE_UNCHANGED_CLASS, hideUnchanged);
     this._notebook.setHidden(model === null);
     this._updateInfo();
     if (hasFocus) {
